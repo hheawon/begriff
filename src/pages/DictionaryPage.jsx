@@ -3,6 +3,7 @@ import { allTerms, josa, searchTerms, translationsOf } from '../lib/terms.js'
 import { termStyle } from '../lib/termStyles.js'
 import ContrastCard from '../components/ContrastCard.jsx'
 import OverlapWarning from '../components/OverlapWarning.jsx'
+import FavoriteButton from '../components/FavoriteButton.jsx'
 
 // "개념어 사전" 탭 (디자인 가이드 시안 5쪽 데스크톱 · 9쪽 모바일)
 // 데스크톱: 왼쪽 원어 목록 + 오른쪽 대조 카드 / 모바일: 목록 카드를 누르면 그 아래에 펼쳐짐
@@ -151,29 +152,33 @@ export default function DictionaryPage({ initialQuery = '' }) {
   )
 }
 
-// 목록 카드: 표식 + 원어 + 번역어들
+// 목록 카드: ☆ + 원어 + 번역어들
+// ☆ 버튼은 카드(펼치기 버튼) 안에 넣을 수 없어서(버튼 안 버튼 금지) 카드 왼쪽 위에 겹쳐 올린다
 function TermListItem({ term, active, expanded, onClick }) {
   const s = termStyle(term.원어)
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-expanded={expanded}
-      aria-controls={`card-${term.원어}`}
-      className={
-        'w-full rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ' +
-        (active ? `${s.border} ${s.soft}` : 'border-line bg-surface hover:border-ink-3')
-      }
-    >
-      <span className="flex items-center gap-2">
-        <span lang="de" className={`font-de text-h2 font-medium ${s.text}`}>
-          {term.원어}
+    <div className="relative">
+      <FavoriteButton 원어={term.원어} compact className="absolute top-3.5 left-2" />
+      <button
+        type="button"
+        onClick={onClick}
+        aria-expanded={expanded}
+        aria-controls={`card-${term.원어}`}
+        className={
+          'w-full rounded-2xl border py-4 pr-4 pl-12 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ' +
+          (active ? `${s.border} ${s.soft}` : 'border-line bg-surface hover:border-ink-3')
+        }
+      >
+        <span className="flex items-center gap-2">
+          <span lang="de" className={`font-de text-h2 font-medium ${s.text}`}>
+            {term.원어}
+          </span>
+          {active && <span className={`ml-auto hidden text-label md:inline ${s.text}`}>보는 중</span>}
+          <ChevronIcon className={`ml-auto text-ink-3 transition-transform md:hidden ${expanded ? 'rotate-180' : ''}`} />
         </span>
-        {active && <span className={`ml-auto hidden text-label md:inline ${s.text}`}>보는 중</span>}
-        <ChevronIcon className={`ml-auto text-ink-3 transition-transform md:hidden ${expanded ? 'rotate-180' : ''}`} />
-      </span>
-      <span className="mt-1 block text-body text-ink-2">{translationsOf(term).join(' · ')}</span>
-    </button>
+        <span className="mt-1 block text-body text-ink-2">{translationsOf(term).join(' · ')}</span>
+      </button>
+    </div>
   )
 }
 
