@@ -3,6 +3,7 @@ import { allTerms, editionLabel, translationsOf } from '../lib/terms.js'
 import { judgmentStyle, termStyle } from '../lib/termStyles.js'
 import { clearHistory, removeHistory, useFavorites, useHistory } from '../lib/wordbook.js'
 import ContrastCard from '../components/ContrastCard.jsx'
+import Quiz from '../components/Quiz.jsx'
 
 // "내 단어장" 탭: 즐겨찾기한 개념어 + 분석 기록 (이 브라우저에만 저장)
 // onOpenResult(결과): 문장 분석 탭으로 가서 그 결과를 다시 보여준다
@@ -13,7 +14,10 @@ export default function WordbookPage({ onOpenResult }) {
       <p className="mt-2 text-body text-ink-2">
         담아 둔 개념어와 분석한 문장이 이 기기의 이 브라우저에 저장됩니다. 다른 기기와는 공유되지 않습니다.
       </p>
-      <div className="mt-8 md:grid md:grid-cols-2 md:items-start md:gap-8">
+      <div className="mt-6">
+        <Quiz />
+      </div>
+      <div className="mt-10 md:grid md:grid-cols-2 md:items-start md:gap-8">
         <Favorites />
         <div className="mt-10 md:mt-0">
           <History onOpenResult={onOpenResult} />
