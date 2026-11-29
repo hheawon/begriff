@@ -14,7 +14,7 @@ export default function FavoriteButton({ 원어, compact = false, className = ''
         title={on ? '단어장에서 빼기' : '단어장에 담기'}
         className={
           'rounded-lg p-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ' +
-          (on ? 'text-brand' : 'text-ink-3 hover:text-ink') +
+          (on ? '' : 'text-ink-3 hover:text-ink') +
           ' ' +
           className
         }
@@ -32,7 +32,7 @@ export default function FavoriteButton({ 원어, compact = false, className = ''
       title={on ? '단어장에서 빼기' : '단어장에 담기'}
       className={
         'inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 font-sans text-label not-italic focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ' +
-        (on ? 'border-brand bg-brand-soft text-brand' : 'border-line bg-surface text-ink-2 hover:border-ink-3 hover:text-ink')
+        (on ? 'border-star-line bg-surface text-ink' : 'border-line bg-surface text-ink-2 hover:border-ink-3 hover:text-ink')
       }
     >
       <StarIcon filled={on} />
@@ -41,9 +41,18 @@ export default function FavoriteButton({ 원어, compact = false, className = ''
   )
 }
 
+// 담긴 별: 금색 채움 + 진한 금색 테두리 (index.css의 star 토큰) / 빈 별: 글자색 테두리만
 function StarIcon({ filled }) {
   return (
-    <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill={filled ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+    <svg
+      aria-hidden="true"
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      strokeWidth="2"
+      strokeLinejoin="round"
+      className={filled ? 'fill-star stroke-star-line' : 'fill-none stroke-current'}
+    >
       <path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9L12 3z" />
     </svg>
   )

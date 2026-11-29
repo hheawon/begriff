@@ -35,6 +35,10 @@
   --color-warn-text: #f6f1e6;
   --color-warn-accent: #f2c14e;
 
+  /* 단어장 별(★) — 가이드 v0.1에 없음, 팀 결정(2026-11-29)으로 추가. 원어 색과 겹치지 않는 금색 */
+  --color-star: #e5a50a;         /* 별 채움 */
+  --color-star-line: #b7791f;    /* 별 테두리 · 담김 글자 */
+
   /* 4. 글꼴 */
   --font-sans: "IBM Plex Sans KR", system-ui, sans-serif;  /* UI · 버튼 · 표 · 라벨 */
   --font-read: "Noto Serif KR", serif;                     /* 번역 문장 본문 · 해설 */
