@@ -1,5 +1,6 @@
 import { editionLabel, isOverlapping, normalize } from '../lib/terms.js'
 import { termStyle } from '../lib/termStyles.js'
+import SpeakButton from './SpeakButton.jsx'
 
 const NEED_CHECK = '(확인 필요)'
 
@@ -12,9 +13,12 @@ export default function ContrastCard({ term, query = '' }) {
   return (
     <article className={`rounded-2xl border-t-4 bg-surface p-5 shadow-card md:p-8 ${s.topBar}`}>
       <p className="text-label text-ink-3">원어</p>
-      <h3 className={`mt-2 flex items-center gap-3 font-de text-term ${s.text}`}>
-        <span lang="de">{term.원어}</span>
-      </h3>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <h3 className={`font-de text-term ${s.text}`}>
+          <span lang="de">{term.원어}</span>
+        </h3>
+        <SpeakButton text={term.원어} />
+      </div>
 
       {term.원문위치.length > 0 && (
         <div className="mt-4 flex flex-wrap gap-2">

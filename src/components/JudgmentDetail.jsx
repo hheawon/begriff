@@ -1,6 +1,7 @@
 import { allTerms, editionLabel, josa } from '../lib/terms.js'
 import { judgmentStyle } from '../lib/termStyles.js'
 import ContrastCard from './ContrastCard.jsx'
+import SpeakButton from './SpeakButton.jsx'
 
 // 하이라이트를 누르면 펼쳐지는 영역 (시안 4·8쪽 내용, 위치는 문장 카드 바로 아래)
 // 위: AI의 판정 · 판정 이유 · 해설 / 아래: 3단계의 대조 카드(용어 DB)
@@ -49,9 +50,12 @@ export default function JudgmentDetail({ item, edition = null, onClose, onOpenDi
             </span>
           </h3>
         ) : (
-          <h3 className={`mt-2 flex items-center gap-3 font-de text-term ${s.text}`}>
-            <span lang="de">{판정원어}</span>
-          </h3>
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <h3 className={`font-de text-term ${s.text}`}>
+              <span lang="de">{판정원어}</span>
+            </h3>
+            <SpeakButton text={판정원어} />
+          </div>
         )}
 
         <div className="mt-4 flex flex-wrap gap-2">
