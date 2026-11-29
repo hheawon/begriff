@@ -4,6 +4,7 @@ import { termStyle } from '../lib/termStyles.js'
 import ContrastCard from '../components/ContrastCard.jsx'
 import OverlapWarning from '../components/OverlapWarning.jsx'
 import FavoriteButton from '../components/FavoriteButton.jsx'
+import EditionTable from '../components/EditionTable.jsx'
 
 // "개념어 사전" 탭 (디자인 가이드 시안 5쪽 데스크톱 · 9쪽 모바일)
 // 데스크톱: 왼쪽 원어 목록 + 오른쪽 대조 카드 / 모바일: 목록 카드를 누르면 그 아래에 펼쳐짐
@@ -13,6 +14,7 @@ export default function DictionaryPage({ initialQuery = '' }) {
   const [selected, setSelected] = useState(null) // 사용자가 누른 원어 (없으면 첫 결과)
   const [collapsed, setCollapsed] = useState(initialQuery.trim() === '') // 모바일: 카드가 접혀 있는가
   const inputRef = useRef(null)
+  const [showTable, setShowTable] = useState(false) // 역본별 대조표 펼침
 
   const { results, others, overlap } = searchTerms(query)
   const trimmed = query.trim()
@@ -112,6 +114,30 @@ export default function DictionaryPage({ initialQuery = '' }) {
         </button>
       </form>
 
+      {/* 역본별 대조표: 펼치기/접기 */}
+      <button
+        type="button"
+        onClick={() => setShowTable((v) => !v)}
+        aria-expanded={showTable}
+        aria-controls="edition-table"
+        className="mt-3 inline-flex items-center gap-2 rounded-lg py-1 text-label text-brand hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <TableIcon />
+        {showTable ? '역본별 대조표 접기' : '역본별 대조표 한눈에 보기'}
+        <ChevronIcon className={`transition-transform ${showTable ? 'rotate-180' : ''}`} />
+      </button>
+      {showTable && (
+        <div id="edition-table" className="mt-3">
+          <EditionTable
+            onPick={(번역어) => {
+              changeQuery(번역어)
+              // 검색 결과(겹침 경고)가 보이도록 검색창 쪽으로
+              inputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+            }}
+          />
+        </div>
+      )}
+
       {/* 핵심: 같은 번역어가 여러 원어를 가리킬 때 */}
       {overlap && (
         <div className="mt-4 md:mt-6">
@@ -179,6 +205,15 @@ function TermListItem({ term, active, expanded, onClick }) {
         <span className="mt-1 block text-body text-ink-2">{translationsOf(term).join(' · ')}</span>
       </button>
     </div>
+  )
+}
+
+function TableIcon() {
+  return (
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
+      <rect x="3" y="4" width="18" height="16" rx="2" />
+      <path d="M3 10h18M9 4v16" />
+    </svg>
   )
 }
 
