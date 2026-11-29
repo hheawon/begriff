@@ -9,6 +9,7 @@ import HighlightedSentence from '../components/HighlightedSentence.jsx'
 import JudgmentDetail, { WarningIcon } from '../components/JudgmentDetail.jsx'
 import SentencePicker from '../components/SentencePicker.jsx'
 import { splitSentences } from '../lib/sentences.js'
+import { addHistory } from '../lib/wordbook.js'
 
 // 예시 문장 버튼: test-sentences.json에서 중복 없이 앞의 문장 3개 (src/lib/examples.js)
 const EXAMPLES = pickExamples(testSentences)
@@ -16,7 +17,8 @@ const EXAMPLES = pickExamples(testSentences)
 // "문장 분석" 탭 (디자인 가이드 시안 2·3·6·7쪽)
 // 입력 화면 → (분석하기) → 결과 화면. 하이라이트를 누르면 문장 카드 아래에 판정·대조 카드가 펼쳐진다.
 // onOpenDictionary(번역어): 개념어 사전 탭으로 가서 그 번역어를 검색
-export default function AnalyzePage({ onOpenDictionary }) {
+// restore: 내 단어장의 분석 기록에서 고른 결과 { 결과, count } — AI를 다시 부르지 않고 그대로 보여준다
+export default function AnalyzePage({ onOpenDictionary, restore }) {
   const [text, setText] = useState('')
   const [edition, setEdition] = useState(UNKNOWN_EDITION) // 역본 힌트 ('모름' = 힌트 없음)
   const [loading, setLoading] = useState(false)
@@ -28,6 +30,18 @@ export default function AnalyzePage({ onOpenDictionary }) {
   const [photoError, setPhotoError] = useState('')
   const [fromPhoto, setFromPhoto] = useState(false) // 입력창 글자가 사진에서 읽은 것인가 (확인 안내 표시용)
   const [photoSentences, setPhotoSentences] = useState(null) // 사진에서 읽은 문장 목록 (고르는 중일 때만)
+
+  // 분석 기록에서 하나를 고르면 그 결과 화면을 연다 (입력창에도 그 문장을 넣어 둔다)
+  useEffect(() => {
+    if (!restore?.결과) return
+    setResult(restore.결과)
+    setText(restore.결과.문장)
+    setEdition(restore.결과.역본 ?? UNKNOWN_EDITION)
+    setSelected(null)
+    setError('')
+    setPhotoSentences(null)
+    setFromPhoto(false)
+  }, [restore])
 
   async function readPhoto(file) {
     if (photoLoading || loading) return
@@ -62,6 +76,7 @@ export default function AnalyzePage({ onOpenDictionary }) {
     try {
       const data = await requestAnalysis(text.trim(), edition === UNKNOWN_EDITION ? null : edition)
       setResult(data)
+      addHistory(data) // 내 단어장 > 분석 기록
       setSelected(null)
       window.scrollTo({ top: 0 })
     } catch (err) {

@@ -1,6 +1,7 @@
 import { editionLabel, isOverlapping, normalize } from '../lib/terms.js'
 import { termStyle } from '../lib/termStyles.js'
 import SpeakButton from './SpeakButton.jsx'
+import FavoriteButton from './FavoriteButton.jsx'
 
 const NEED_CHECK = '(확인 필요)'
 
@@ -18,6 +19,7 @@ export default function ContrastCard({ term, query = '' }) {
           <span lang="de">{term.원어}</span>
         </h3>
         <SpeakButton text={term.원어} />
+        <FavoriteButton 원어={term.원어} />
       </div>
 
       {term.원문위치.length > 0 && (
