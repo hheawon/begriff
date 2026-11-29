@@ -79,3 +79,24 @@ export function removeHistory(id) {
 export function clearHistory() {
   write(HISTORY_KEY, [])
 }
+
+// ── 마지막으로 고른 역본 힌트 (다음에 들어와도 그대로 선택돼 있게) ──
+const EDITION_KEY = 'begriff:edition'
+
+// allowed: 지금 고를 수 있는 역본 목록. 저장된 값이 그 안에 없으면(DB에서 빠진 역본 등) null
+export function loadEdition(allowed) {
+  try {
+    const saved = localStorage.getItem(EDITION_KEY)
+    return allowed.includes(saved) ? saved : null
+  } catch {
+    return null
+  }
+}
+
+export function saveEdition(edition) {
+  try {
+    localStorage.setItem(EDITION_KEY, edition)
+  } catch {
+    // 저장이 막혀 있으면 이번 화면에서만 기억
+  }
+}

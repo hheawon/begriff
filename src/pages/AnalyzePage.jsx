@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import testSentences from '../../data/test-sentences.json'
-import { allTerms, editionLabel, josa } from '../lib/terms.js'
+import { allTerms, EDITIONS, editionLabel, josa } from '../lib/terms.js'
 import { judgmentStyle } from '../lib/termStyles.js'
 import { pickExamples } from '../lib/examples.js'
 import { AnalyzeError, requestAnalysis, requestOcr } from '../lib/analyzeApi.js'
@@ -9,7 +9,8 @@ import HighlightedSentence from '../components/HighlightedSentence.jsx'
 import JudgmentDetail, { WarningIcon } from '../components/JudgmentDetail.jsx'
 import SentencePicker from '../components/SentencePicker.jsx'
 import { splitSentences } from '../lib/sentences.js'
-import { addHistory } from '../lib/wordbook.js'
+import { addHistory, loadEdition, saveEdition } from '../lib/wordbook.js'
+import { copyText, resultToText } from '../lib/copyResult.js'
 
 // 예시 문장 버튼: test-sentences.json에서 중복 없이 앞의 문장 3개 (src/lib/examples.js)
 const EXAMPLES = pickExamples(testSentences)
@@ -20,7 +21,8 @@ const EXAMPLES = pickExamples(testSentences)
 // restore: 내 단어장의 분석 기록에서 고른 결과 { 결과, count } — AI를 다시 부르지 않고 그대로 보여준다
 export default function AnalyzePage({ onOpenDictionary, restore }) {
   const [text, setText] = useState('')
-  const [edition, setEdition] = useState(UNKNOWN_EDITION) // 역본 힌트 ('모름' = 힌트 없음)
+  // 역본 힌트 ('모름' = 힌트 없음). 지난번에 고른 역본을 이 브라우저가 기억해 둔다
+  const [edition, setEdition] = useState(() => loadEdition(EDITIONS) ?? UNKNOWN_EDITION)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [result, setResult] = useState(null) // { 문장, 개념어목록 }
@@ -140,6 +142,7 @@ export default function AnalyzePage({ onOpenDictionary, restore }) {
           edition={edition}
           onEditionChange={(value) => {
             setEdition(value)
+            saveEdition(value) // 사용자가 직접 고른 것만 기억 ('모름'도 기억)
             setError('')
           }}
         />
@@ -173,16 +176,19 @@ function AnalysisResult({ result, selected, onSelect, onClose, onBack, onOpenDic
         </p>
       )}
       <div className="mb-4 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-        <button
-          type="button"
-          onClick={onBack}
-          className="inline-flex items-center gap-2 self-start rounded-lg py-1 text-label text-brand hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M19 12H5M11 6l-6 6 6 6" />
-          </svg>
-          다른 문장 분석
-        </button>
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={onBack}
+            className="inline-flex items-center gap-2 rounded-lg py-1 text-label text-brand hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+          >
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M19 12H5M11 6l-6 6 6 6" />
+            </svg>
+            다른 문장 분석
+          </button>
+          <CopyResultButton result={result} />
+        </div>
         <p className="text-label font-normal text-ink-2" aria-live="polite">
           {result.역본 && <>역본 힌트 <strong className="font-semibold text-ink">{editionLabel(result.역본)}</strong> · </>}
           개념어 <strong className="font-semibold text-ink">{items.length}개</strong>
@@ -221,6 +227,43 @@ function AnalysisResult({ result, selected, onSelect, onClose, onBack, onOpenDic
         </ul>
       )}
     </section>
+  )
+}
+
+// 결과 복사: 문장 + 개념어별 판정을 글로 복사 (과제·노트·메신저에 붙여 넣기용)
+function CopyResultButton({ result }) {
+  const [state, setState] = useState('idle') // idle · done · fail
+
+  useEffect(() => {
+    if (state === 'idle') return
+    const id = setTimeout(() => setState('idle'), 2500)
+    return () => clearTimeout(id)
+  }, [state])
+
+  async function copy() {
+    setState((await copyText(resultToText(result))) ? 'done' : 'fail')
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="inline-flex items-center gap-2 rounded-lg py-1 text-label text-brand hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {state === 'done' ? (
+          <path d="m5 12 5 5 9-10" />
+        ) : (
+          <>
+            <rect x="9" y="9" width="11" height="11" rx="2" />
+            <path d="M5 15V6a2 2 0 0 1 2-2h8" />
+          </>
+        )}
+      </svg>
+      <span aria-live="polite">
+        {state === 'done' ? '복사했습니다' : state === 'fail' ? '복사하지 못했습니다' : '결과 복사'}
+      </span>
+    </button>
   )
 }
 
