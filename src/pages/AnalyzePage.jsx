@@ -154,7 +154,9 @@ export default function AnalyzePage({ onOpenDictionary, restore }) {
 // ── 결과 화면 ─────────────────────────────
 function AnalysisResult({ result, selected, onSelect, onClose, onBack, onOpenDictionary }) {
   const items = result.개념어목록
-  const judged = items.filter((it) => !it.판정보류).length
+  // "찾은 개념어" 목록·개수: 같은 단어·같은 판정은 한 번만 (문장 하이라이트는 나온 자리마다 그대로)
+  const unique = uniqueFound(items)
+  const judged = unique.filter(({ item }) => !item.판정보류).length
   const detailRef = useRef(null)
   const active = selected !== null ? items[selected] : null
 
@@ -191,10 +193,10 @@ function AnalysisResult({ result, selected, onSelect, onClose, onBack, onOpenDic
         </div>
         <p className="text-label font-normal text-ink-2" aria-live="polite">
           {result.역본 && <>역본 힌트 <strong className="font-semibold text-ink">{editionLabel(result.역본)}</strong> · </>}
-          개념어 <strong className="font-semibold text-ink">{items.length}개</strong>
-          {items.length > 0 && (
+          개념어 <strong className="font-semibold text-ink">{unique.length}개</strong>
+          {unique.length > 0 && (
             <>
-              {' '}찾음 (판정 {judged} · 보류 {items.length - judged}) · 하이라이트를 누르면 대조 카드가 펼쳐집니다
+              {' '}찾음 (판정 {judged} · 보류 {unique.length - judged}) · 하이라이트를 누르면 대조 카드가 펼쳐집니다
             </>
           )}
         </p>
@@ -219,9 +221,13 @@ function AnalysisResult({ result, selected, onSelect, onClose, onBack, onOpenDic
         </p>
       ) : (
         <ul className="space-y-3">
-          {items.map((item, i) => (
-            <li key={`${item.위치.시작}-${item.단어}`}>
-              <FoundTermRow item={item} active={selected === i} onClick={() => onSelect(i)} />
+          {unique.map(({ item, index, key }) => (
+            <li key={key}>
+              <FoundTermRow
+                item={item}
+                active={active !== null && foundKey(active) === key}
+                onClick={() => onSelect(selected !== null && foundKey(items[selected]) === key ? selected : index)}
+              />
             </li>
           ))}
         </ul>
@@ -315,6 +321,24 @@ function SplitWarning({ 단어, 원어목록, onOpenDictionary }) {
       </button>
     </div>
   )
+}
+
+// 같은 개념어인지 가르는 열쇠: 단어 + 판정(원어, 보류면 후보 원어)
+function foundKey(it) {
+  return `${it.단어}|${it.판정보류 ? `보류:${(it.후보원어 ?? []).join('/')}` : it.판정원어}`
+}
+
+// 같은 열쇠는 처음 나온 것 하나만 남긴다. index = 원래 개념어목록에서의 번호
+function uniqueFound(items) {
+  const seen = new Set()
+  const out = []
+  items.forEach((item, index) => {
+    const key = foundKey(item)
+    if (seen.has(key)) return
+    seen.add(key)
+    out.push({ item, index, key })
+  })
+  return out
 }
 
 // 찾은 개념어 한 줄: 단어 · 원어 칩 · 원문 위치 · 확신도
