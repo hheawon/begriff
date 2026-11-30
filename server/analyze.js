@@ -192,17 +192,22 @@ function finalize(sentence, aiItems, 역본 = null) {
     for (const 시작 of occurrences(sentence, 단어)) {
       if (covered(시작, 시작 + 단어.length)) continue
       const 후보원어 = candidatesOf.get(단어)
+      // DB에서 원어 하나만 가리키는 번역어(예: '지성' → Verstand)는 헷갈릴 일이 없으니 그 원어로 표시한다.
+      // AI의 짐작이 아니라 DB 대응을 그대로 쓰는 것. 후보가 둘 이상이면 판정 보류. 팀 결정(2026-11-30)
+      const 판정원어 = 후보원어.length === 1 ? 후보원어[0] : null
       result.push({
         단어,
         위치: { 시작, 끝: 시작 + 단어.length },
-        판정원어: null,
-        확신도: '낮음',
-        판정보류: true,
+        판정원어,
+        확신도: 판정원어 ? '높음' : '낮음',
+        판정보류: !판정원어,
         후보원어,
-        판정이유: 'AI가 이 단어를 판정하지 않아 보류합니다. 후보 원어를 확인하세요.',
+        판정이유: 판정원어
+          ? `용어 DB에서 번역어 '${단어}'에 대응하는 원어는 ${판정원어} 하나뿐입니다.`
+          : 'AI가 이 단어를 판정하지 않아 보류합니다. 후보 원어를 확인하세요.',
         해설: '',
         근거: 후보원어.flatMap((o) => evidenceFor(o, 단어)),
-        ...editionFields(단어, null),
+        ...editionFields(단어, 판정원어),
       })
     }
   }
