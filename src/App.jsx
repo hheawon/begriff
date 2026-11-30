@@ -32,7 +32,7 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
 
-  // 휴대폰에서 좌우로 밀어 탭 넘기기: 손가락 왼쪽→오른쪽 = 다음 탭, 반대 = 이전 탭 (끝에서는 멈춤)
+  // 휴대폰에서 좌우로 밀어 탭 넘기기: 손가락 오른쪽→왼쪽 = 다음 탭, 반대 = 이전 탭 (끝에서는 멈춤)
   const swipe = useSwipe((step) => {
     const next = TABS[TABS.findIndex((t) => t.id === tab) + step]
     if (next) setTab(next.id)

@@ -1,6 +1,6 @@
 // 휴대폰에서 좌우로 밀어 탭 넘기기 (팀 결정)
-//   손가락 왼쪽 → 오른쪽: 다음 탭 (문장 분석 → 개념어 사전 → 내 단어장)
-//   손가락 오른쪽 → 왼쪽: 이전 탭
+//   손가락 오른쪽 → 왼쪽: 다음 탭 (문장 분석 → 개념어 사전 → 내 단어장)
+//   손가락 왼쪽 → 오른쪽: 이전 탭
 // 세로 스크롤, 글자 입력, 옆으로 밀리는 표(역본별 대조표)를 방해하지 않도록 조건을 걸었다.
 import { useRef } from 'react'
 
@@ -39,7 +39,7 @@ export function useSwipe(onSwipe) {
       const dy = t.clientY - s.y
       // 옆으로 충분히, 그리고 세로보다 확실히 더 많이 밀었을 때만
       if (Math.abs(dx) < MIN_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.5) return
-      onSwipe(dx > 0 ? 1 : -1)
+      onSwipe(dx < 0 ? 1 : -1)
     },
   }
 }
