@@ -4,6 +4,7 @@ import { judgmentStyle, termStyle } from '../lib/termStyles.js'
 import { clearHistory, removeHistory, useFavorites, useHistory } from '../lib/wordbook.js'
 import ContrastCard from '../components/ContrastCard.jsx'
 import Quiz from '../components/Quiz.jsx'
+import EditionTable from '../components/EditionTable.jsx'
 
 // "내 단어장" 탭: 즐겨찾기한 개념어 + 분석 기록 (이 브라우저에만 저장)
 // onOpenResult(결과): 문장 분석 탭으로 가서 그 결과를 다시 보여준다
@@ -31,19 +32,52 @@ export default function WordbookPage({ onOpenResult }) {
 function Favorites() {
   const favorites = useFavorites()
   const [open, setOpen] = useState(null) // 펼친 원어
+  const [view, setView] = useState('list') // 'list' = 카드 목록, 'table' = 역본별 대조표
   // DB에서 빠진 원어는 건너뛴다
   const terms = favorites.map((원어) => allTerms.find((t) => t.원어 === 원어)).filter(Boolean)
 
   return (
     <section aria-labelledby="fav-title">
-      <h3 id="fav-title" className="mb-3 text-label text-ink-2">
-        담아 둔 개념어 {terms.length}
-      </h3>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h3 id="fav-title" className="text-label text-ink-2">
+          담아 둔 개념어 {terms.length}
+        </h3>
+        {terms.length > 0 && (
+          <div role="group" aria-label="보기 방식" className="flex rounded-lg border border-line bg-surface p-0.5 text-label">
+            {[
+              ['list', '목록'],
+              ['table', '역본별 대조표'],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setView(key)}
+                aria-pressed={view === key}
+                className={
+                  'rounded-md px-3 py-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ' +
+                  (view === key ? 'bg-brand text-white' : 'text-ink-2 hover:text-ink')
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
       {terms.length === 0 ? (
         <Empty>
           개념어 사전이나 분석 결과의 대조 카드에서 <strong className="font-semibold text-ink">☆ 단어장에 담기</strong>를 누르면
           여기에 모입니다.
         </Empty>
+      ) : view === 'table' ? (
+        <EditionTable
+          terms={terms}
+          pickHint="칸을 누르면 그 개념어의 대조 카드를 펼칩니다."
+          onPick={(_번역어, 원어) => {
+            setView('list')
+            setOpen(원어)
+          }}
+        />
       ) : (
         <ul className="space-y-3">
           {terms.map((term) => {
