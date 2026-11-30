@@ -25,6 +25,10 @@ for (const term of terms) {
 }
 const TRANSLATIONS = [...candidatesOf.keys()]
 
+// AI에게만 맡기는 번역어: 흔한 어미·낱말과 글자가 같아 "글자만 같으면 채워 넣기"를 하면 엉뚱하게 잡힌다.
+// 예: '인지'(Rekognition) ↔ "경험적인지 아닌지"의 어미 '~인지'. 팀 결정(2026-11-30)
+const AI_ONLY = new Set(['인지'])
+
 // AI가 조사·어미까지 붙여 답한 단어를 DB 번역어로 맞춘다. 예: '선험적으로' → '선험적', '초월적인데' → '초월적'
 // (DB 번역어로 시작하는 단어면 가장 긴 번역어를 고른다. 아니면 null)
 const TRANSLATIONS_LONGEST_FIRST = [...TRANSLATIONS].sort((a, b) => b.length - a.length)
@@ -73,6 +77,7 @@ const SYSTEM = `너는 칸트 『순수이성비판』 한국어 번역 문장�
 1. 근거는 사용자가 준 "용어 DB"뿐이다. DB에 없는 내용, 역본, 쪽수, 인용, 학자 이름은 절대 지어내지 마라.
 2. 개념어 찾기: DB의 "번역어" 목록에 있는 단어만 찾는다. 조사·어미는 빼고, 문장에 적힌 글자 그대로 "단어"에 적는다.
    (예: 문장의 "선험적이라고" → 단어 "선험적") DB 번역어가 아닌 단어는 넣지 마라. 문장에 여러 번 나오면 나온 횟수만큼 넣는다.
+   글자만 같고 개념어가 아닌 경우는 넣지 마라. 예: "경험적인지 아닌지"의 어미 "~인지"는 개념어 "인지"(Rekognition)가 아니다.
 3. 원어 판정: 그 번역어의 후보 원어 중에서 문맥을 보고 고른다. DB의 "판단단서"를 가장 중요하게 본다.
 4. 확신도: 판단단서와 문맥이 분명히 맞으면 "높음", 어느 정도 맞으면 "중간", 문맥만으로 가리기 어려우면 "낮음".
    확신도가 "낮음"이면 판정원어는 "${HOLD}"로 적는다. 억지로 고르지 마라.
@@ -183,6 +188,7 @@ function finalize(sentence, aiItems, 역본 = null) {
   // AI가 놓친 DB 번역어가 문장에 있으면 판정 보류로 보충한다. (긴 단어부터 확인해 겹침 방지)
   const covered = (s, e) => result.some((r) => s < r.위치.끝 && r.위치.시작 < e)
   for (const 단어 of [...TRANSLATIONS].sort((a, b) => b.length - a.length)) {
+    if (AI_ONLY.has(단어)) continue
     for (const 시작 of occurrences(sentence, 단어)) {
       if (covered(시작, 시작 + 단어.length)) continue
       const 후보원어 = candidatesOf.get(단어)

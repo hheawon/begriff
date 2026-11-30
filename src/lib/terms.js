@@ -2,7 +2,9 @@
 // 화면 코드와 분리해 두어서 개념어 사전(3단계)과 문장 분석(6단계)이 함께 쓴다.
 import terms from '../../data/terms.json'
 
-export const allTerms = terms
+// 화면에 보이는 순서: 원어 알파벳 순 (대소문자 무시. 예: a posteriori → a priori → Apprehension → Ding an sich)
+// 팀 결정(2026-11-30). DB 파일 순서와 상관없이 늘 같은 순서로 보인다.
+export const allTerms = [...terms].sort((a, b) => a.원어.localeCompare(b.원어, 'de', { sensitivity: 'base' }))
 
 // 역본 목록 (DB에 적힌 그대로, 처음 나온 순서). 문장 분석의 "역본 힌트" 선택지로 쓴다.
 // 서버(server/analyze.js의 EDITIONS)와 같은 방식으로 만든다.
@@ -57,7 +59,7 @@ export function translationsOf(term) {
 // 검색어가 번역어와 정확히 같고 그 번역어가 원어 2개 이상에 쓰이면 overlap을 돌려준다 → 경고 상자
 export function searchTerms(query) {
   const q = normalize(query)
-  if (!q) return { results: terms, others: [], overlap: null }
+  if (!q) return { results: allTerms, others: [], overlap: null }
 
   const matches = (term) =>
     normalize(term.원어).includes(q) || term.번역어목록.some((t) => normalize(t.번역어).includes(q))
@@ -66,8 +68,8 @@ export function searchTerms(query) {
   const overlap = exact && exact.원어목록.length >= 2 ? exact : null
 
   return {
-    results: terms.filter(matches),
-    others: terms.filter((term) => !matches(term)),
+    results: allTerms.filter(matches),
+    others: allTerms.filter((term) => !matches(term)),
     overlap,
   }
 }
