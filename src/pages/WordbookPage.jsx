@@ -72,6 +72,7 @@ function Favorites() {
       ) : view === 'table' ? (
         <EditionTable
           terms={terms}
+          exportName="내-단어장-대조표"
           pickHint="칸을 누르면 그 개념어의 대조 카드를 펼칩니다."
           onPick={(_번역어, 원어) => {
             setView('list')

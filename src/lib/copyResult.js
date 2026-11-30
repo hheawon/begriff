@@ -31,7 +31,7 @@ export async function copyText(text) {
   }
 }
 
-function copyWithTextarea(text) {
+export function copyWithTextarea(text) {
   const area = document.createElement('textarea')
   try {
     area.value = text
