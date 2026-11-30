@@ -230,7 +230,7 @@ function AnalysisResult({ result, selected, onSelect, onClose, onBack, onOpenDic
   )
 }
 
-// 결과 복사: 문장 + 개념어별 판정을 글로 복사 (과제·노트·메신저에 붙여 넣기용)
+// 결과 복사: 입력한 문장만, 개념어 뒤에 원어를 괄호로 붙여 복사 (예: 선험적(a priori)) (과제·노트·메신저에 붙여 넣기용)
 function CopyResultButton({ result }) {
   const [state, setState] = useState('idle') // idle · done · fail
 

@@ -1,32 +1,19 @@
 // 분석 결과를 과제·노트·메신저에 붙여 넣을 글로 바꾸고 복사한다.
-import { allTerms, editionLabel } from './terms.js'
-
-// 예)
-// "그러니까 공간도 … 선험적인 …"
-// 역본 힌트: 백종현, 아카넷, 2017
-// · 선험적 → a priori (확신 높음 · 원문 B18/B41)
-// · 초월적 → 판정 보류 (후보 transzendental / transzendent)
-// — 베그리프: 칸트 개념어 대조 도우미 (팀 검증 용어 DB 근거)
+// 입력한 문장만 복사하고, 개념어 바로 뒤에 판정한 원어를 괄호로 붙인다.
+// 예) "… 선험적(a priori)인 기하학적 규정도 초월적(판정 보류: transzendental / transzendent) 표상이 …"
 export function resultToText(result) {
-  const lines = [`"${result.문장}"`]
-  if (result.역본) lines.push(`역본 힌트: ${editionLabel(result.역본)}`)
-
-  const seen = new Set() // 같은 단어·같은 판정은 한 번만
-  for (const it of result.개념어목록 ?? []) {
-    const key = `${it.단어}|${it.판정보류 ? '보류' : it.판정원어}`
-    if (seen.has(key)) continue
-    seen.add(key)
-    if (it.판정보류) {
-      lines.push(`· ${it.단어} → 판정 보류 (후보 ${it.후보원어.join(' / ')})`)
-    } else {
-      const 위치 = allTerms.find((t) => t.원어 === it.판정원어)?.원문위치.join(', ')
-      lines.push(`· ${it.단어} → ${it.판정원어} (확신 ${it.확신도}${위치 ? ` · 원문 ${위치}` : ''})`)
-    }
+  const 문장 = result.문장 ?? ''
+  const items = [...(result.개념어목록 ?? [])].sort((a, b) => (a.위치?.시작 ?? 0) - (b.위치?.시작 ?? 0))
+  let out = ''
+  let cursor = 0
+  for (const it of items) {
+    const 끝 = it.위치?.끝
+    // 위치가 없거나, 겹치거나, 범위를 벗어나면 건너뜀 (하이라이트와 같은 안전장치)
+    if (typeof 끝 !== 'number' || it.위치.시작 < cursor || 끝 > 문장.length) continue
+    out += 문장.slice(cursor, 끝) + `(${it.판정보류 ? `판정 보류: ${(it.후보원어 ?? []).join(' / ')}` : it.판정원어})`
+    cursor = 끝
   }
-  if (seen.size === 0) lines.push('· 용어 DB에 있는 개념어를 찾지 못했습니다.')
-
-  lines.push('— 베그리프: 칸트 개념어 대조 도우미 (팀 검증 용어 DB 근거)')
-  return lines.join('\n')
+  return out + 문장.slice(cursor)
 }
 
 // 클립보드에 복사. 성공하면 true
