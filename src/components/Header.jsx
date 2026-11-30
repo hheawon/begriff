@@ -14,7 +14,7 @@ export default function Header({ tabs, current, onChange }) {
             B
           </div>
           <div>
-            <h1 lang="de" className="text-display">Begriff</h1>
+            <h1 className="text-display">베그리프</h1>
             <p className="text-label text-ink-3">칸트 개념어 대조 도우미</p>
           </div>
         </div>
