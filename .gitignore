@@ -17,3 +17,7 @@ dist/
 .DS_Store
 *.log
 .claude/settings.local.json
+
+# 시험용 책 사진 (저작권: 저장소에 넣지 않음, 팀 결정)
+칸트*책*.jpg
+칸트*책*.webp
