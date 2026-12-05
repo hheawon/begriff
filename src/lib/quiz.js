@@ -43,9 +43,20 @@ export function retryQuestions(questions) {
   return shuffle(questions).map((q) => ({ ...q, 보기: shuffle(q.보기) }))
 }
 
-// 문제 만들기. scope: 문제로 낼 원어 목록(없으면 전체). 헷갈리는 번역어(겹침)를 먼저 넣는다.
-export function makeQuestions(scope = null, count = 10) {
-  const rows = shuffle(ALL_ROWS.filter((r) => !scope || scope.includes(r.원어)))
+// 고른 범위·역본에 맞는 줄 (scope: 원어 목록, 없으면 전체 / edition: 역본, 없으면 전체 역본)
+function rowsFor(scope, edition) {
+  return ALL_ROWS.filter((r) => (!scope || scope.includes(r.원어)) && (!edition || r.역본 === edition))
+}
+
+// 낼 수 있는 문제 수 (시작 화면에서 "문제 없음" 안내용)
+export function countQuestions(scope = null, edition = null) {
+  return rowsFor(scope, edition).length
+}
+
+// 문제 만들기. scope: 문제로 낼 원어 목록(없으면 전체), edition: 이 역본의 번역어만(없으면 전체 역본).
+// 헷갈리는 번역어(겹침)를 먼저 넣는다.
+export function makeQuestions(scope = null, count = 10, edition = null) {
+  const rows = shuffle(rowsFor(scope, edition))
   const picked = [...rows.filter((r) => isOverlapping(r.번역어)), ...rows.filter((r) => !isOverlapping(r.번역어))].slice(0, count)
   return shuffle(picked).map((row) => ({ ...row, 보기: makeChoices(row) }))
 }

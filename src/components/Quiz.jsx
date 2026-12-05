@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { allTerms, editionLabel, josa } from '../lib/terms.js'
-import { contrastsOf, makeQuestions, retryQuestions } from '../lib/quiz.js'
+import { allTerms, EDITIONS, editionLabel, josa } from '../lib/terms.js'
+import { contrastsOf, countQuestions, makeQuestions, retryQuestions } from '../lib/quiz.js'
 import { useFavorites } from '../lib/wordbook.js'
 import SpeakButton from './SpeakButton.jsx'
 import FavoriteButton from './FavoriteButton.jsx'
@@ -10,6 +10,7 @@ import FavoriteButton from './FavoriteButton.jsx'
 export default function Quiz() {
   const favorites = useFavorites()
   const [scope, setScope] = useState('all') // 'favorites' · 'all'
+  const [edition, setEdition] = useState(null) // 고른 역본 (null = 전체 역본)
   const [questions, setQuestions] = useState(null) // 풀고 있는 문제들 (없으면 시작 화면)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState([]) // 고른 원어 (문제 순서대로)
@@ -48,7 +49,10 @@ export default function Quiz() {
           scope={useFavoritesScope ? 'favorites' : 'all'}
           favoriteCount={favoriteTerms.length}
           onScope={setScope}
-          onStart={() => start(makeQuestions(useFavoritesScope ? favoriteTerms : null))}
+          edition={edition}
+          onEdition={setEdition}
+          available={countQuestions(useFavoritesScope ? favoriteTerms : null, edition)}
+          onStart={() => start(makeQuestions(useFavoritesScope ? favoriteTerms : null, 10, edition))}
         />
       )}
 
@@ -77,7 +81,7 @@ export default function Quiz() {
 }
 
 // ── 시작 화면 ─────────────────────────────
-function Intro({ scope, favoriteCount, onScope, onStart }) {
+function Intro({ scope, favoriteCount, onScope, edition, onEdition, available, onStart }) {
   return (
     <div>
       <p className="mt-2 text-body text-ink-2">
@@ -98,10 +102,25 @@ function Intro({ scope, favoriteCount, onScope, onStart }) {
           <p className="mt-2 text-label font-normal text-ink-3">☆로 개념어를 담으면 담은 것만 골라 풀 수 있습니다.</p>
         )}
       </fieldset>
+      <fieldset className="mt-4">
+        <legend className="text-label text-ink">역본</legend>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <ScopeOption name="quiz-edition" checked={edition === null} onChange={() => onEdition(null)} label="전체 역본" />
+          {EDITIONS.map((e) => (
+            <ScopeOption key={e} name="quiz-edition" checked={edition === e} onChange={() => onEdition(e)} label={editionLabel(e)} />
+          ))}
+        </div>
+      </fieldset>
+      {available === 0 && (
+        <p className="mt-3 text-label font-normal text-ink-2" role="status">
+          고른 범위와 역본에 해당하는 번역어가 없습니다. 다른 역본이나 범위를 골라 주세요.
+        </p>
+      )}
       <button
         type="button"
         onClick={onStart}
-        className="mt-5 w-full rounded-xl bg-brand px-6 py-3 text-label text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:w-auto"
+        disabled={available === 0}
+        className="mt-5 w-full rounded-xl bg-brand px-6 py-3 text-label text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand disabled:cursor-not-allowed disabled:opacity-50 md:w-auto"
       >
         퀴즈 시작
       </button>
@@ -109,7 +128,7 @@ function Intro({ scope, favoriteCount, onScope, onStart }) {
   )
 }
 
-function ScopeOption({ checked, onChange, disabled = false, label }) {
+function ScopeOption({ name = 'quiz-scope', checked, onChange, disabled = false, label }) {
   return (
     <label
       className={
@@ -118,7 +137,7 @@ function ScopeOption({ checked, onChange, disabled = false, label }) {
         (disabled ? ' cursor-not-allowed opacity-50 hover:border-line' : '')
       }
     >
-      <input type="radio" name="quiz-scope" checked={checked} onChange={onChange} disabled={disabled} className="sr-only" />
+      <input type="radio" name={name} checked={checked} onChange={onChange} disabled={disabled} className="sr-only" />
       {label}
     </label>
   )
