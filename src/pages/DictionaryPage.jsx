@@ -16,15 +16,14 @@ export default function DictionaryPage({ initialQuery = '' }) {
   const inputRef = useRef(null)
   const [showTable, setShowTable] = useState(false) // 역본별 대조표 펼침
 
-  const { results, others, overlap } = searchTerms(query)
+  const { results, overlap } = searchTerms(query)
   const trimmed = query.trim()
   const noResult = trimmed !== '' && results.length === 0
 
   // 결과가 없으면 전체 목록을 "전체 개념어"로 보여준다
+  // 검색했을 때는 검색 결과만 보여준다(나머지 "다른 개념어"는 숨김, 팀 결정)
   const mainList = noResult ? allTerms : results
-  const restList = noResult ? [] : others
-  const active =
-    [...mainList, ...restList].find((t) => t.원어 === selected) ?? mainList[0] ?? null
+  const active = mainList.find((t) => t.원어 === selected) ?? mainList[0] ?? null
 
   function changeQuery(value) {
     setQuery(value)
@@ -158,13 +157,6 @@ export default function DictionaryPage({ initialQuery = '' }) {
             {mainTitle}
           </h3>
           {renderList(mainList)}
-
-          {restList.length > 0 && (
-            <>
-              <h3 className="mt-6 mb-3 text-label text-ink-2">다른 개념어</h3>
-              {renderList(restList)}
-            </>
-          )}
         </div>
 
         {/* 오른쪽: 데스크톱 전용 대조 카드
