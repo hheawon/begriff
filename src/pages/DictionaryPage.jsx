@@ -167,9 +167,10 @@ export default function DictionaryPage({ initialQuery = '' }) {
           )}
         </div>
 
-        {/* 오른쪽: 데스크톱 전용 대조 카드 */}
+        {/* 오른쪽: 데스크톱 전용 대조 카드
+            카드가 화면보다 길면 아래쪽이 잘리지 않도록, 화면 높이 안에서 카드만 따로 스크롤된다 */}
         {active && (
-          <div className="hidden md:sticky md:top-6 md:block">
+          <div className="hidden md:sticky md:top-6 md:block md:max-h-[calc(100dvh-3rem)] md:overflow-y-auto md:overscroll-contain md:rounded-2xl">
             <ContrastCard term={active} query={trimmed} />
           </div>
         )}
