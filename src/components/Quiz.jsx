@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { allTerms, EDITIONS, editionLabel, josa } from '../lib/terms.js'
 import { contrastsOf, countQuestions, makeQuestions, retryQuestions } from '../lib/quiz.js'
-import { useFavorites } from '../lib/wordbook.js'
+import { addQuizRecord, clearQuizRecords, removeQuizRecord, useFavorites, useQuizRecords } from '../lib/wordbook.js'
 import SpeakButton from './SpeakButton.jsx'
 import FavoriteButton from './FavoriteButton.jsx'
 
@@ -14,19 +14,36 @@ export default function Quiz() {
   const [questions, setQuestions] = useState(null) // 풀고 있는 문제들 (없으면 시작 화면)
   const [index, setIndex] = useState(0)
   const [answers, setAnswers] = useState([]) // 고른 원어 (문제 순서대로)
+  const [meta, setMeta] = useState(null) // 이번 판의 { 역본, 범위 } (퀴즈 기록용)
   const topRef = useRef(null)
+  const savedRef = useRef(null) // 이미 기록한 판 (같은 판을 두 번 저장하지 않게)
 
   // 담은 개념어가 없어지면 "전체"로
   const favoriteTerms = favorites.filter((w) => allTerms.some((t) => t.원어 === w))
   const useFavoritesScope = scope === 'favorites' && favoriteTerms.length > 0
 
-  function start(list) {
+  function start(list, info) {
     setQuestions(list)
     setIndex(0)
     setAnswers([])
+    setMeta(info)
   }
 
   const finished = questions && index >= questions.length
+
+  // 끝까지 풀면 퀴즈 기록에 저장 (이 브라우저에만, 최근 20판)
+  useEffect(() => {
+    if (!finished || savedRef.current === questions) return
+    savedRef.current = questions
+    const 틀린문제 = questions.filter((q, i) => answers[i] !== q.원어)
+    addQuizRecord({
+      역본: meta?.역본 ?? null,
+      범위: meta?.범위 ?? '전체 개념어',
+      문제수: questions.length,
+      점수: questions.length - 틀린문제.length,
+      틀린문제,
+    })
+  }, [finished, questions, answers, meta])
 
   // 문제가 바뀌면 퀴즈 카드 맨 위가 보이게 (휴대폰)
   useEffect(() => {
@@ -52,8 +69,17 @@ export default function Quiz() {
           edition={edition}
           onEdition={setEdition}
           available={countQuestions(useFavoritesScope ? favoriteTerms : null, edition)}
-          onStart={() => start(makeQuestions(useFavoritesScope ? favoriteTerms : null, 10, edition))}
+          onStart={() =>
+            start(makeQuestions(useFavoritesScope ? favoriteTerms : null, 10, edition), {
+              역본: edition,
+              범위: useFavoritesScope ? '담은 개념어' : '전체 개념어',
+            })
+          }
         />
+      )}
+
+      {!questions && (
+        <QuizRecords onRetry={(r) => start(retryQuestions(r.틀린문제), { 역본: r.역본, 범위: '틀린 문제 다시 풀기' })} />
       )}
 
       {questions && !finished && (
@@ -72,7 +98,7 @@ export default function Quiz() {
         <Result
           questions={questions}
           answers={answers}
-          onRetryWrong={(wrong) => start(retryQuestions(wrong))}
+          onRetryWrong={(wrong) => start(retryQuestions(wrong), { 역본: meta?.역본 ?? null, 범위: '틀린 문제 다시 풀기' })}
           onRestart={() => setQuestions(null)}
         />
       )}
@@ -126,6 +152,101 @@ function Intro({ scope, favoriteCount, onScope, edition, onEdition, available, o
       </button>
     </div>
   )
+}
+
+// ── 지난 퀴즈 기록 (시작 화면 아래) ──────────────
+const RECORDS_SHOWN = 5 // 처음에 보여줄 개수 (나머지는 "모두 보기")
+
+function QuizRecords({ onRetry }) {
+  const records = useQuizRecords()
+  const [showAll, setShowAll] = useState(false)
+  const [confirming, setConfirming] = useState(false) // "모두 지우기"를 한 번 눌렀는가
+  if (records.length === 0) return null
+  const shown = showAll ? records : records.slice(0, RECORDS_SHOWN)
+
+  return (
+    <div className="mt-8 border-t border-line pt-5">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h4 className="text-label text-ink-2">지난 퀴즈 기록 {records.length}</h4>
+        {confirming ? (
+          <span className="flex items-center gap-2 text-label">
+            <span className="font-normal text-ink-2">정말 모두 지울까요?</span>
+            <button
+              type="button"
+              onClick={() => {
+                clearQuizRecords()
+                setConfirming(false)
+              }}
+              className="rounded-lg bg-brand px-3 py-1 text-white hover:bg-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+            >
+              지우기
+            </button>
+            <button
+              type="button"
+              onClick={() => setConfirming(false)}
+              className="rounded-lg px-2 py-1 text-ink-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              취소
+            </button>
+          </span>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setConfirming(true)}
+            className="rounded-lg px-2 py-1 text-label text-ink-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            모두 지우기
+          </button>
+        )}
+      </div>
+      <ul className="space-y-2">
+        {shown.map((r) => (
+          <li key={r.id} className="relative flex flex-col gap-2 rounded-xl border border-line bg-paper py-3 pr-12 pl-4 md:flex-row md:items-center md:justify-between">
+            <span>
+              <span className="block text-body text-ink">
+                {r.문제수}문제 중 <strong className="font-semibold text-brand">{r.점수}개</strong> 맞힘
+                {r.점수 === r.문제수 && ' — 모두 정답!'}
+              </span>
+              <span className="mt-1 block text-label font-normal text-ink-3">
+                {formatTime(r.저장시각)} · {r.역본 ? editionLabel(r.역본) : '전체 역본'} · {r.범위}
+              </span>
+            </span>
+            {r.틀린문제?.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onRetry(r)}
+                className="self-start rounded-xl border border-brand px-4 py-2 text-label text-brand hover:bg-brand-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand md:self-auto"
+              >
+                틀린 문제 다시 풀기 ({r.틀린문제.length})
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => removeQuizRecord(r.id)}
+              aria-label="이 기록 지우기"
+              title="이 기록 지우기"
+              className="absolute top-2 right-2 rounded-lg p-2 text-ink-3 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+            >
+              <CrossIcon />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {records.length > RECORDS_SHOWN && (
+        <button
+          type="button"
+          onClick={() => setShowAll((v) => !v)}
+          className="mt-3 rounded-lg py-1 text-label text-brand hover:text-brand-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          {showAll ? '최근 기록만 보기' : `모두 보기 (${records.length})`}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function formatTime(ms) {
+  return new Date(ms).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })
 }
 
 function ScopeOption({ name = 'quiz-scope', checked, onChange, disabled = false, label }) {
