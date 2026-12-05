@@ -14,7 +14,7 @@ const TABS = [
 ]
 
 export default function App() {
-  const [tab, setTab] = useState('analyze')
+  const [tab, setTab] = useState('dictionary') // 처음 화면 = 개념어 사전 (팀 결정)
   // "사전에서 보기"로 넘어갈 때 사전 검색창에 넣을 단어. 바뀔 때마다 사전 화면을 새로 연다.
   const [dictionaryQuery, setDictionaryQuery] = useState({ text: '', count: 0 })
 
@@ -40,7 +40,16 @@ export default function App() {
 
   return (
     <div className="min-h-screen">
-      <Header tabs={TABS} current={tab} onChange={setTab} />
+      <Header
+        tabs={TABS}
+        current={tab}
+        onChange={setTab}
+        onHome={() => {
+          // 왼쪽 위 아이콘 = 처음 화면(개념어 사전)으로
+          setTab('dictionary')
+          window.scrollTo({ top: 0 })
+        }}
+      />
       {/* 페이지 좌우: 모바일 20px, 데스크톱 48px / 본문 최대 폭 1200px */}
       {/* 모든 탭을 띄워 두고 보이는 것만 바꾼다 → 탭을 오가도 분석 결과·검색어가 남는다 */}
       <main {...swipe} className="mx-auto max-w-[1200px] px-5 py-8 md:px-12 md:py-12">
