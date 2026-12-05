@@ -80,7 +80,7 @@ export default function ContrastCard({ term, query = '' }) {
                       </span>
                     )}
                   </td>
-                  {/* "최재희, 동아출판사, 1969"처럼 띄어 써서 휴대폰에서 줄이 바뀌게 */}
+                  {/* "최재희, 박영사, 2019"처럼 띄어 써서 휴대폰에서 줄이 바뀌게 */}
                   <td className="py-3"><Value text={t.역본 && editionLabel(t.역본)} /></td>
                 </tr>
               ))}
