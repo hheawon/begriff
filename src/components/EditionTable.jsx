@@ -24,7 +24,8 @@ export default function EditionTable({
           <caption className="sr-only">역본별 번역어 대조표</caption>
           <thead>
             <tr className="border-b-2 border-ink">
-              <th scope="col" className="sticky left-0 bg-surface px-4 py-3 text-label text-ink-2">원어</th>
+              {/* 원어 칸: 휴대폰에서는 폭을 고정하고 긴 원어는 줄바꿈 → 번역어 칸이 화면에 보이게 (PC는 한 줄) */}
+              <th scope="col" className="sticky left-0 w-36 min-w-36 bg-surface px-4 py-3 text-label text-ink-2 md:w-auto md:min-w-0">원어</th>
               {editions.map((역본) => {
                 const [역자, ...rest] = 역본.split(',').map((s) => s.trim())
                 return (
@@ -39,8 +40,8 @@ export default function EditionTable({
           <tbody>
             {terms.map((term) => (
               <tr key={term.원어} className="border-b border-line last:border-b-0">
-                <th scope="row" className="sticky left-0 bg-surface px-4 py-3">
-                  <span lang="de" className={`font-de text-body font-medium whitespace-nowrap ${termStyle(term.원어).text}`}>
+                <th scope="row" className="sticky left-0 w-36 min-w-36 bg-surface px-4 py-3 md:w-auto md:min-w-0">
+                  <span lang="de" className={`font-de text-body font-medium break-words md:whitespace-nowrap ${termStyle(term.원어).text}`}>
                     {term.원어}
                   </span>
                 </th>
